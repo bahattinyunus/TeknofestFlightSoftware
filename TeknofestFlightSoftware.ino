@@ -1,3 +1,17 @@
+/**
+ * @file TeknofestFlightSoftware.ino
+ * @brief Teknofest Rocket Competition Flight Computer Software
+ * @author Deniz Etkar, Bahattin Yunus
+ * @date 2025-12-13
+ * @version 1.0.0
+ * @license LGPL-3.0
+ * 
+ * @details
+ * Main flight control loop for STM32F103 (Blue Pill) and Arduino Uno.
+ * Handles Sensor Fusion (MPU9250), Navigation (GPS), Stabilization (PID),
+ * and Recovery Systems.
+ */
+
 //------------------------------------------------------------------------------------------------
 //---------------------includes-------------------------------------------------------------------
 

@@ -1,0 +1,45 @@
+name: Compile Sketch
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v1
+
+      - name: Install STM32 Core
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json
+          arduino-cli core update-index
+          arduino-cli core install STMicroelectronics:stm32
+
+      - name: Install Libraries
+        run: |
+          arduino-cli lib install "MPU9250"
+          arduino-cli lib install "PJON"
+
+      - name: Compile Sketch
+        uses: arduino/compile-sketches@v1
+        with:
+          fqbn: STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8
+          platforms: |
+            # Install the STM32 platform
+            - name: STMicroelectronics:stm32
+              source-url: https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json
+          libraries: |
+            # List any libraries to install here
+            - name: MPU9250
+            - name: PJON
+          sketch-paths: |
+            - TeknofestFlightSoftware.ino
