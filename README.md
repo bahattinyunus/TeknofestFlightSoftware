@@ -1,17 +1,65 @@
-# TeknofestFlightSoftware
-Teknofest Roket Yarışması uçuş bilgisayarı kodudur. Ana uçuş bilgisayarı (STM32F103C8T6 - blue pill), yedek uçuş bilgisayarı (Arduino Uno), 4 MG995, MPU9250 ve NEO 6M kullanılmıştır.
-## Bağlantı Şeması
-STM32F103C8T6 GND  -> Arduino Uno GND, MPU9250 GND, NEO 6M GND  
-Power Supply 3.3V  -> MPU9250 Vcc, NEO 6M Vcc  
-STM32F103C8T6 PA7  -> MPU9250 MOSI  
-STM32F103C8T6 PA6  -> MPU9250 MISO  
-STM32F103C8T6 PA5  -> MPU9250 CLK  
-STM32F103C8T6 PA4  -> MPU9250 CS  
-STM32F103C8T6 PA2  -> NEO 6M RX  
-STM32F103C8T6 PA3  -> NEO 6M TX  
-STM32F103C8T6 PB10 -> UNO PIN2  
-STM32F103C8T6 PB11 -> UNO PIN3  
-STM32F103C8T6 PA6  -> MG995_0 PWM  
-STM32F103C8T6 PA7  -> MG995_1 PWM  
-STM32F103C8T6 PB0  -> MG995_2 PWM  
-STM32F103C8T6 PB1  -> MG995_3 PWM  
+# Teknofest Flight Software
+
+![Teknofest Flight Software Banner](assets/banner.png)
+
+![Platform](https://img.shields.io/badge/Platform-STM32%20%7C%20Arduino-blue)
+![Language](https://img.shields.io/badge/Language-C%2B%2B%20%2F%20Arduino-org)
+![Competition](https://img.shields.io/badge/Context-Teknofest%20Rocket-red)
+![License](https://img.shields.io/badge/License-LGPL_3.0-green)
+
+## 📌 Proje Hakkında
+Bu proje, **Teknofest Roket Yarışması** için geliştirilen yerli uçuş bilgisayarı yazılımıdır. Sistem, roketin otonom kontrolünü sağlamak, sensör verilerini işlemek ve yer istasyonu ile haberleşmek üzere tasarlanmıştır.
+
+Yazılım, ana uçuş bilgisayarı olarak **STM32F103 (Blue Pill)** ve yedek sistem olarak **Arduino Uno** üzerinde çalışmaktadır. İki kademeli kurtarma sistemini (paraşüt açma) yönetir ve anlık telemetri verisi sağlar.
+
+## 🚀 Özellikler
+- **Sensör Füzyonu**: MPU9250 verilerini Madgwick Filtresi ile işleyerek hassas yönelim (oryantasyon) tespiti.
+- **PID Kontrol**: Roket stabilizasyonu için aktif fin kontrol algoritması (Quaternion tabanlı).
+- **GPS Takibi**: Neo 6M GPS modülü ile konum ve irtifa verisi işleme.
+- **Güvenli Kurtarma**: Barometrik ve ivme verilerine dayalı otomatik paraşüt açma mantığı.
+- **Çift İşlemci**: Yedekli (Redundant) mimari.
+
+## 🛠 Donanım Mimarisi
+
+| Bileşen | Model | Görev |
+| :--- | :--- | :--- |
+| **Ana İşlemci** | STM32F103C8T6 (Blue Pill) | Sensör okuma, füzyon, PID hesaplama |
+| **Yedek İşlemci** | Arduino Uno | Kurtarma sistemi yedeği |
+| **IMU** | MPU9250 | 9 Eksen Jiro, İvmeölçer, Manyetometre |
+| **GPS** | Neo 6M | Konum ve Hız verisi |
+| **Servo Motorlar** | MG995 (x4) | Fin kontrolü |
+
+## 🔌 Bağlantı Şeması (Pinout)
+
+**STM32F103 (Blue Pill) Bağlantıları:**
+
+| Kaynak Pin | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| **GND** | Ortak GND | Sistem toprak hattı |
+| **3.3V** | Sensör VCC | MPU9250 ve GPS Beslemesi |
+| **PA7** | MPU9250 MOSI | SPI Veri Hattı |
+| **PA6** | MPU9250 MISO | SPI Veri Hattı |
+| **PA5** | MPU9250 CLK | SPI Saat Hattı |
+| **PA4** | MPU9250 CS | Chip Select |
+| **PA2** | Neo 6M RX | UART Haberleşme |
+| **PA3** | Neo 6M TX | UART Haberleşme |
+| **PB10 / PB11** | Arduino Uno | İki işlemci arası haberleşme |
+| **PA6, PA7, PB0, PB1** | MG995 PWM | Servo Motor Sinyalleri |
+
+## 📥 Kurulum ve Derleme
+
+1. **Repoyu Klonlayın**:
+   ```bash
+   git clone https://github.com/denizetkar/TeknofestFlightSoftware.git
+   ```
+2. **Gerekli Kütüphaneler**: Proje `MadgwickAHRS.h` ve `Neo6MGPS.h` gibi özel başlık dosyalarını içermektedir. Harici bir kütüphane kurulumuna ihtiyacınız olmayabilir, ancak Arduino IDE kullanıyorsanız STM32 eklentisinin (STM32duino) kurulu olduğundan emin olun.
+3. **Derleme**:
+   - Arduino IDE'yi açın.
+   - Kart olarak **"Generic STM32F1 series"** -> **"BluePill F103C8"** seçin.
+   - `TeknofestFlightSoftware.ino` dosyasını açıp derleyin (Verify).
+
+## 🤝 Katkıda Bulunma
+Katkılarınızı bekliyoruz! Lütfen `CONTRIBUTING.md` dosyasını inceleyin.
+
+## 📄 Lisans
+Bu proje **LGPL-3.0** lisansı altındadır. Detaylar için `LICENSE` dosyasına bakınız.

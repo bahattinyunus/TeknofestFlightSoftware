@@ -1,0 +1,29 @@
+# Arduino
+*.elf
+*.hex
+*.bin
+*.lock
+*.eep
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+build/
+
+# VSCode
+.vscode/
+*.code-workspace
+.history/
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Documentation artifacts
+*_backup.md
