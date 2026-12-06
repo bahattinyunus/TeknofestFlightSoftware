@@ -29,6 +29,7 @@
 
 #include "EarthPositionFilter.h"
 #include "FinController.h"
+#include "RecoverySystem.h"
 
 #ifndef STM32_CORE_VERSION
 #include "print_64bit.h"
@@ -49,10 +50,22 @@
 #define IMU_CALIB_MAX_COUNT 500
 #define MIN_NUM_GPS 6
 
-// TODO: redefine the value below as at least (3g)^2=9 !
-#define TAKEOFF_ACCELERATION_SQ 1.0
+// Liftoff acceleration threshold: (3g)^2 = 9.0 g^2 (prevents false liftoff at 1g)
+#define TAKEOFF_ACCELERATION_SQ 9.0
 // The delay below must be >= 1000/(IMU Output Data Rate)
 #define TAKEOFF_SENSING_DELAY 100
+
+// Pyrotechnic recovery channels (Drogue at apogee, Main at 600 m AGL)
+#ifndef STM32_CORE_VERSION
+#define DROGUE_PYRO_PIN A0
+#define MAIN_PYRO_PIN A1
+#else
+#define DROGUE_PYRO_PIN PB12
+#define MAIN_PYRO_PIN PB13
+#endif
+
+// Team ID for Ground Station CSV telemetry
+#define TEAM_ID 42
 
 #ifndef STM32_CORE_VERSION
 #define GPS_TX_PIN 2
@@ -150,6 +163,9 @@ FinController fin_controller;
 // Bit Queue for storing negativity condition of the latest measured Vz values
 BitQueue<VZ_NEG_Q_BIT_SIZE> vz_neg_q;
 
+// Dual-deployment parachute recovery controller
+RecoverySystem recovery(DROGUE_PYRO_PIN, MAIN_PYRO_PIN);
+
 //------------------------------------------------------------------------------------------------
 //---------------------setup and loop constants---------------------------------------------------
 
@@ -185,6 +201,9 @@ uint16_t vz_neg_count = 0;
 void setup() {
   Serial.begin(230400);
   while (!Serial);
+
+  // Initialize pyrotechnic recovery channels in SAFE (disarmed, LOW) state first
+  recovery.begin();
 
   // Give initial values of 0 degrees
   Serial.println(F("Initializing the fin controls..."));
@@ -292,7 +311,8 @@ void setup() {
     // read out garbage data
     while (redundant_s.available()) (void)redundant_s.read();
   }
-  // TODO: Let the ground station know that flight computer is READY.
+  // Notify ground station that flight computer is calibrated, GPS-locked and READY
+  Serial.println(F("STATUS:READY"));
 
   // Wait for high acceleration
   Serial.println(F("Waiting for liftoff before loop..."));
@@ -310,8 +330,10 @@ void setup() {
   }
   Serial.println(F("FLYING!"));
 
-  // The rocket is flying now
+  // The rocket is flying now: arm recovery channels and reset PID integrators
   FLIGHT_STATE = FlightState::_FLYING;
+  controller.resetIntegrals();
+  recovery.arm();
   while (secure_rs.send_packet(REDUNDANT_COMP_BUS_ID, &FLIGHT_STATE, 1) != PJON_ACK) {
     // read out garbage data
     while (redundant_s.available()) (void)redundant_s.read();
@@ -324,6 +346,9 @@ void setup() {
 
 void loop() {
   bool flight_data_updated = false;
+
+  // Update non-blocking pyrotechnic timers on every loop iteration
+  recovery.update();
 
   // Send FLIGHT_STATE to the secondary flight computer !
   secure_rs.strategy.send_frame((uint8_t*)&FLIGHT_STATE, 1, false);
@@ -351,9 +376,12 @@ void loop() {
     alt_filter.set_deltat(deltat_sec); alt_filter.predict(Z - 1.0);
 
     // Display the data
-    // Calculate roll, pitch, yaw
+    // Calculate roll, pitch, yaw (clamping asin input to [-1, 1] to prevent NaN)
     roll  = atan2(2.0 * (q_a_tn[0] * q_a_tn[1] + q_a_tn[2] * q_a_tn[3]), 1.0 - 2.0 * (q_a_tn[1] * q_a_tn[1] + q_a_tn[2] * q_a_tn[2]));
-    pitch = asin(2.0 * (q_a_tn[0] * q_a_tn[2] - q_a_tn[1] * q_a_tn[3]));
+    double sin_pitch = 2.0 * (q_a_tn[0] * q_a_tn[2] - q_a_tn[1] * q_a_tn[3]);
+    if (sin_pitch > 1.0) sin_pitch = 1.0;
+    else if (sin_pitch < -1.0) sin_pitch = -1.0;
+    pitch = asin(sin_pitch);
     yaw   = atan2(2.0 * (q_a_tn[0] * q_a_tn[3] + q_a_tn[1] * q_a_tn[2]), 1.0 - 2.0 * (q_a_tn[2] * q_a_tn[2] + q_a_tn[3] * q_a_tn[3]));
     roll *= (180.0 / PI);
     pitch *= (180.0 / PI);
@@ -426,11 +454,13 @@ void loop() {
       Serial.println(F("Main computer failed safely: IMU data lost!"));
       FLIGHT_STATE = FlightState::_MAIN_COMP_SAFE_FAIL;
       fin_controller.makeFinCorrections(0, 0, 0);
+      recovery.disarm();
     }
     else if (deltat - last_gps_read_time > MAIN_COMP_SAFE_FAIL_TIMEOUT * 10) {
       Serial.println(F("Main computer failed safely: GPS data lost!"));
       FLIGHT_STATE = FlightState::_MAIN_COMP_SAFE_FAIL;
       fin_controller.makeFinCorrections(0, 0, 0);
+      recovery.disarm();
     }
   }
 
@@ -444,11 +474,13 @@ void loop() {
       vz_neg_count -= vz_neg_q.push_first_pop_last(first_bit);
       vz_neg_count += first_bit;
       if (vz_neg_count > VZ_NEG_Q_BIT_SIZE * 2 / 3) {
-        Serial.println(F("Apogee reached!"));
-        // Rotate fins back to 0 degrees
+        Serial.println(F("Apogee reached! Deploying drogue parachute..."));
+        // Rotate fins back to 0 degrees and reset PID integrators
         fin_controller.makeFinCorrections(0, 0, 0);
+        controller.resetIntegrals();
 
-        // TODO: Initiate drogue recovery HERE!!!!!!!!!!!!!!
+        // Initiate drogue recovery (non-blocking timed pyro pulse)
+        recovery.fireDrogue();
         FLIGHT_STATE = FlightState::_FALLING_FAST;
       }
     } else if (FLIGHT_STATE == FlightState::_FALLING_FAST) {
@@ -457,9 +489,10 @@ void loop() {
 #else
       if (alt_filter.get_pos_m() < ground_alt_m + MAIN_RECOVERY_ALTITUDE) {
 #endif
-        Serial.println(F("Less than 600m to ground!"));
+        Serial.println(F("Less than 600m to ground! Deploying main parachute..."));
 
-        // TODO: Initiate main recovery HERE!!!!!!!!!!!!!!
+        // Initiate main recovery (non-blocking timed pyro pulse)
+        recovery.fireMain();
         FLIGHT_STATE = FlightState::_FALLING_SLOW;
       }
     } else if (FLIGHT_STATE == FlightState::_FALLING_SLOW) {

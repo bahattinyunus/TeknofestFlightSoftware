@@ -18,6 +18,9 @@ void EarthPositionFilter::get_P(double (&P_)[2][2])
 }
 double EarthPositionFilter::get_P(uint8_t i, uint8_t j)
 {
+  if (i >= 2 || j >= 2) {
+    return 0.0;
+  }
   return P[i][j];
 }
 double EarthPositionFilter::get_deltat()
@@ -93,7 +96,11 @@ void EarthPositionFilter::update(int64_t actual_pos_mm)
   double K[2], temp, temp2[2][2];
   // calculate kalman matrix, (K)
   residual = actual_pos_mm - pos_mm;
-  temp = 1.0 / (P[0][0] + R);
+  const double denom = P[0][0] + R;
+  if (denom <= 1e-12) {
+    return;
+  }
+  temp = 1.0 / denom;
   K[0] = P[0][0] * temp;
   K[1] = P[1][0] * temp;
   // update state vector, (x)
@@ -128,6 +135,9 @@ void EarthPositionFilter::get_P(double (&P_)[2][2])
 }
 double EarthPositionFilter::get_P(uint8_t i, uint8_t j)
 {
+  if (i >= 2 || j >= 2) {
+    return 0.0;
+  }
   return P[i][j];
 }
 double EarthPositionFilter::get_deltat()
@@ -202,7 +212,11 @@ void EarthPositionFilter::update(double actual_pos_m)
   double residual, K[2], temp, temp2[2][2];
   // calculate kalman matrix, (K)
   residual = actual_pos_m - pos_m;
-  temp = 1.0 / (P[0][0] + R);
+  const double denom = P[0][0] + R;
+  if (denom <= 1e-12) {
+    return;
+  }
+  temp = 1.0 / denom;
   K[0] = P[0][0] * temp;
   K[1] = P[1][0] * temp;
   // update state vector, (x)

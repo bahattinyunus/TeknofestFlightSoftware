@@ -16,7 +16,8 @@ Yazılım, ana uçuş bilgisayarı olarak **STM32F103 (Blue Pill)** ve yedek sis
 - **Sensör Füzyonu**: MPU9250 verilerini Madgwick Filtresi ile işleyerek hassas yönelim (oryantasyon) tespiti.
 - **PID Kontrol**: Roket stabilizasyonu için aktif fin kontrol algoritması (Quaternion tabanlı).
 - **GPS Takibi**: Neo 6M GPS modülü ile konum ve irtifa verisi işleme.
-- **Güvenli Kurtarma**: Barometrik ve ivme verilerine dayalı otomatik paraşüt açma mantığı.
+- **Güvenli Çift Kademeli Kurtarma (`RecoverySystem`)**: Non-blocking zamanlı ateşleme, güvenli başlangıç (LOW), arming kilidi, apogee sürüklenme paraşütü ve 600 m ana paraşüt kontrolü.
+- **Sayısal Kararlılık & Güvenlik**: 3g kalkış eşiği (`TAKEOFF_ACCELERATION_SQ = 9.0`), `QuaternionPID` ve `asin()` NaN koruması, servo mekanik açı sınırlaması (`45°–135°`).
 - **Çift İşlemci**: Yedekli (Redundant) mimari.
 
 ## 🛠 Donanım Mimarisi
@@ -45,12 +46,13 @@ Yazılım, ana uçuş bilgisayarı olarak **STM32F103 (Blue Pill)** ve yedek sis
 | **PA3** | Neo 6M TX | UART Haberleşme |
 | **PB10 / PB11** | Arduino Uno | İki işlemci arası haberleşme |
 | **PA6, PA7, PB0, PB1** | MG995 PWM | Servo Motor Sinyalleri |
+| **PB12 / PB13** | Piroteknik Sürücü | Sürüklenme (Drogue) & Ana Paraşüt Ateşleme |
 
 ## 📥 Kurulum ve Derleme
 
 1. **Repoyu Klonlayın**:
    ```bash
-   git clone https://github.com/denizetkar/TeknofestFlightSoftware.git
+   git clone https://github.com/bahattinyunus/TeknofestFlightSoftware.git
    ```
 2. **Gerekli Kütüphaneler**: Proje `MadgwickAHRS.h` ve `Neo6MGPS.h` gibi özel başlık dosyalarını içermektedir. Harici bir kütüphane kurulumuna ihtiyacınız olmayabilir, ancak Arduino IDE kullanıyorsanız STM32 eklentisinin (STM32duino) kurulu olduğundan emin olun.
 3. **Derleme**:

@@ -62,6 +62,12 @@ void QuaternionPID::setDesiredQuaternion(const double (&&_q_d)[4]) {
   memcpy(&q_d, &_q_d, sizeof(q_d));
 }
 
+void QuaternionPID::resetIntegrals() {
+  integrals[0] = 0.0;
+  integrals[1] = 0.0;
+  integrals[2] = 0.0;
+}
+
 // actual pid compute function
 void QuaternionPID::compute(const double (&q_a)[4], double gx, double gy, double gz, double &ux, double &uy, double &uz) {
   double q_e[4], q_e_coeff, proportionals[3];
@@ -76,6 +82,11 @@ void QuaternionPID::compute(const double (&q_a)[4], double gx, double gy, double
     q_e[1] = -q_e[1];
     q_e[2] = -q_e[2];
     q_e[3] = -q_e[3];
+  }
+
+  // Clamp q_e[0] to prevent NaN in sqrt() and acos() from floating-point drift
+  if (q_e[0] > 1.0) {
+    q_e[0] = 1.0;
   }
 
   q_e_coeff = sqrt(1.0 - q_e[0] * q_e[0]);

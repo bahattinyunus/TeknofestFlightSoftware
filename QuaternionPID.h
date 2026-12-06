@@ -22,6 +22,9 @@ class QuaternionPID {
     void getDesiredQuaternion(double (&)[4]);
     void setDesiredQuaternion(const double (&&)[4]);
 
+    // reset integral accumulator
+    void resetIntegrals();
+
     // actual pid compute function
     void compute(const double (&)[4], double, double, double, double&, double&, double&);
 };

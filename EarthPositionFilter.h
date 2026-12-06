@@ -54,12 +54,14 @@ class EarthPositionFilter
 #ifndef STM32_CORE_VERSION
     EarthPositionFilter() :
       pos_mm{0}, vel_mm_per_sec{0.0},
-      P{100000000.0, 0.0, 0.0, 100000000.0},
+      P{{100000000.0, 0.0}, {0.0, 100000000.0}},
+      dt{0.0}, dt_dt{0.0}, dt_dt_dt_2{0.0}, dt_dt_dt_dt_4{0.0},
       proc_var{9000000.0}, R{25000000.0} {}
 #else
     EarthPositionFilter() :
       pos_m{0.0}, vel_m_per_sec{0.0},
-      P{100.0, 0.0, 0.0, 100.0},
+      P{{100.0, 0.0}, {0.0, 100.0}},
+      dt{0.0}, dt_dt{0.0}, dt_dt_dt_2{0.0}, dt_dt_dt_dt_4{0.0},
       proc_var{9.0}, R{25.0} {}
 #endif
 

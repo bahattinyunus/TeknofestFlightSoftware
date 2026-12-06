@@ -44,11 +44,17 @@ void FinController::runMotors()
 #elif defined(FIN_CONTROL_BY_SERVO)
 
 #define SERVO_ZERO_ANGLE 90
+#define SERVO_MIN_ANGLE 45.0
+#define SERVO_MAX_ANGLE 135.0
 #define SERVO_PWM_PERIOD_MS 20
 #define SERVO_MIN_PULSE_US 1000
 #define SERVO_MAX_PULSE_US 2000
 
 FinController::FinController() :
+  servo0_a{ SERVO_ZERO_ANGLE },
+  servo1_a{ SERVO_ZERO_ANGLE },
+  servo2_a{ SERVO_ZERO_ANGLE },
+  servo3_a{ SERVO_ZERO_ANGLE },
   before{ 0 }
 {
 }
@@ -69,11 +75,11 @@ void FinController::begin(uint8_t pin0, uint8_t pin1,
 void FinController::makeFinCorrections(double ux, double uy, double uz)
 {
   // servo0 looks towards +X, servo2 looks towards -X
-  servo0_a = SERVO_ZERO_ANGLE - ux + uz;
-  servo2_a = SERVO_ZERO_ANGLE + ux + uz;
+  servo0_a = constrain(SERVO_ZERO_ANGLE - ux + uz, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE);
+  servo2_a = constrain(SERVO_ZERO_ANGLE + ux + uz, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE);
   // servo1 looks towards -Y, servo3 looks towards +Y
-  servo1_a = SERVO_ZERO_ANGLE + uy + uz;
-  servo3_a = SERVO_ZERO_ANGLE - uy + uz;
+  servo1_a = constrain(SERVO_ZERO_ANGLE + uy + uz, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE);
+  servo3_a = constrain(SERVO_ZERO_ANGLE - uy + uz, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE);
 }
 
 void FinController::runMotors()
