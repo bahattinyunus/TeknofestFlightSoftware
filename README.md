@@ -65,3 +65,7 @@ Katkılarınızı bekliyoruz! Lütfen `CONTRIBUTING.md` dosyasını inceleyin.
 
 ## 📄 Lisans
 Bu proje **LGPL-3.0** lisansı altındadır. Detaylar için `LICENSE` dosyasına bakınız.
+
+<p align="center">
+  <sub>Design by <strong>Arat Dynamics</strong></sub>
+</p>
