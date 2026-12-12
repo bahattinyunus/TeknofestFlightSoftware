@@ -1,3 +1,7 @@
+<!-- TEKNOFEST-REPOSITORY-NAME:START -->
+> **Canonical repository:** `teknofest-roket-ucus-yazilimi`
+<!-- TEKNOFEST-REPOSITORY-NAME:END -->
+
 <p align="center">
   <a href="https://www.teknofest.org/">
     <img src="https://img.shields.io/badge/TEKNOFEST_PROJECT-ARAT_DYNAMICS-0B3D91?style=for-the-badge" alt="TEKNOFEST Project by Arat Dynamics" />
@@ -58,13 +62,13 @@ Yazılım, ana uçuş bilgisayarı olarak **STM32F103 (Blue Pill)** ve yedek sis
 
 1. **Repoyu Klonlayın**:
    ```bash
-   git clone https://github.com/bahattinyunus/TeknofestFlightSoftware.git
+   git clone https://github.com/bahattinyunus/teknofest-roket-ucus-yazilimi.git
    ```
 2. **Gerekli Kütüphaneler**: Proje `MadgwickAHRS.h` ve `Neo6MGPS.h` gibi özel başlık dosyalarını içermektedir. Harici bir kütüphane kurulumuna ihtiyacınız olmayabilir, ancak Arduino IDE kullanıyorsanız STM32 eklentisinin (STM32duino) kurulu olduğundan emin olun.
 3. **Derleme**:
    - Arduino IDE'yi açın.
    - Kart olarak **"Generic STM32F1 series"** -> **"BluePill F103C8"** seçin.
-   - `TeknofestFlightSoftware.ino` dosyasını açıp derleyin (Verify).
+   - `teknofest-roket-ucus-yazilimi.ino` dosyasını açıp derleyin (Verify).
 
 ## 🤝 Katkıda Bulunma
 Katkılarınızı bekliyoruz! Lütfen `CONTRIBUTING.md` dosyasını inceleyin.
